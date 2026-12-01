@@ -1,0 +1,25 @@
+{
+  "name": "traceguard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TraceGuard — AI Behavioral Security Intelligence Platform",
+  "packageManager": "pnpm@11.15.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "clean": "pnpm -r exec rm -rf dist .next node_modules/.cache",
+    "infra:up": "docker compose up -d rabbitmq ingestion-db analytics-db risk-db alerts-db",
+    "infra:down": "docker compose stop rabbitmq ingestion-db analytics-db risk-db alerts-db",
+    "simulate": "tsx scripts/simulate.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

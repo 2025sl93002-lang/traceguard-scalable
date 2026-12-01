@@ -1,0 +1,11 @@
+{
+  "name": "acme-portal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Acme Portal — a standalone business app monitored by TraceGuard (separate from the platform).",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs"
+  }
+}

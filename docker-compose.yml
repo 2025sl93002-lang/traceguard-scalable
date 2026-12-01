@@ -1,0 +1,185 @@
+# TraceGuard — full stack. One command: `docker compose up --build`
+name: traceguard
+
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  networks: [traceguard]
+
+services:
+  # ---------------------------------------------------------------- messaging
+  rabbitmq:
+    image: rabbitmq:4.0-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-traceguard}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-traceguard}
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # Management UI
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    networks: [traceguard]
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------- databases
+  ingestion-db:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_USER: ${PG_USER:-traceguard}
+      POSTGRES_PASSWORD: ${PG_PASS:-traceguard}
+      POSTGRES_DB: ingestion_db
+    ports: ["5433:5432"]
+    volumes: [ingestion_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-traceguard} -d ingestion_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [traceguard]
+    restart: unless-stopped
+
+  analytics-db:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_USER: ${PG_USER:-traceguard}
+      POSTGRES_PASSWORD: ${PG_PASS:-traceguard}
+      POSTGRES_DB: analytics_db
+    ports: ["5434:5432"]
+    volumes: [analytics_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-traceguard} -d analytics_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [traceguard]
+    restart: unless-stopped
+
+  risk-db:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_USER: ${PG_USER:-traceguard}
+      POSTGRES_PASSWORD: ${PG_PASS:-traceguard}
+      POSTGRES_DB: risk_db
+    ports: ["5435:5432"]
+    volumes: [risk_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-traceguard} -d risk_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [traceguard]
+    restart: unless-stopped
+
+  alerts-db:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_USER: ${PG_USER:-traceguard}
+      POSTGRES_PASSWORD: ${PG_PASS:-traceguard}
+      POSTGRES_DB: alerts_db
+    ports: ["5436:5432"]
+    volumes: [alerts_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-traceguard} -d alerts_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [traceguard]
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------- services
+  event-ingestion:
+    <<: *service-defaults
+    build: { context: ., dockerfile: services/event-ingestion/Dockerfile }
+    image: traceguard/event-ingestion:0.1.0
+    environment:
+      PORT: 4001
+      DATABASE_URL: postgres://${PG_USER:-traceguard}:${PG_PASS:-traceguard}@ingestion-db:5432/ingestion_db
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-traceguard}:${RABBITMQ_PASS:-traceguard}@rabbitmq:5672
+      INGESTION_API_KEYS: ${INGESTION_API_KEYS:-demo-key-crm,demo-key-hr,demo-key-coderepo,demo-key-docmgmt}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports: ["4001:4001"]
+    depends_on:
+      ingestion-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  behavior-analytics:
+    <<: *service-defaults
+    build: { context: ., dockerfile: services/behavior-analytics/Dockerfile }
+    image: traceguard/behavior-analytics:0.1.0
+    environment:
+      PORT: 4002
+      DATABASE_URL: postgres://${PG_USER:-traceguard}:${PG_PASS:-traceguard}@analytics-db:5432/analytics_db
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-traceguard}:${RABBITMQ_PASS:-traceguard}@rabbitmq:5672
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports: ["4002:4002"]
+    depends_on:
+      analytics-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  risk-correlation:
+    <<: *service-defaults
+    build: { context: ., dockerfile: services/risk-correlation/Dockerfile }
+    image: traceguard/risk-correlation:0.1.0
+    environment:
+      PORT: 4003
+      DATABASE_URL: postgres://${PG_USER:-traceguard}:${PG_PASS:-traceguard}@risk-db:5432/risk_db
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-traceguard}:${RABBITMQ_PASS:-traceguard}@rabbitmq:5672
+      RISK_ALERT_THRESHOLD: ${RISK_ALERT_THRESHOLD:-60}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports: ["4003:4003"]
+    depends_on:
+      risk-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  alert-investigation:
+    <<: *service-defaults
+    build: { context: ., dockerfile: services/alert-investigation/Dockerfile }
+    image: traceguard/alert-investigation:0.1.0
+    environment:
+      PORT: 4004
+      DATABASE_URL: postgres://${PG_USER:-traceguard}:${PG_PASS:-traceguard}@alerts-db:5432/alerts_db
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-traceguard}:${RABBITMQ_PASS:-traceguard}@rabbitmq:5672
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports: ["4004:4004"]
+    depends_on:
+      alerts-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  # ---------------------------------------------------------------- gateway/ui
+  web:
+    <<: *service-defaults
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    image: traceguard/web:0.1.0
+    environment:
+      EVENT_INGESTION_URL: http://event-ingestion:4001
+      ANALYTICS_URL: http://behavior-analytics:4002
+      RISK_URL: http://risk-correlation:4003
+      ALERT_URL: http://alert-investigation:4004
+      GATEWAY_TIMEOUT_MS: ${GATEWAY_TIMEOUT_MS:-3000}
+      INGESTION_API_KEY: ${INGESTION_API_KEY:-demo-key-crm}
+      GITHUB_OWNER: ${GITHUB_OWNER:-2025sl93002-lang}
+      GITHUB_REPO: ${GITHUB_REPO:-}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports: ["3000:3000"]
+    depends_on:
+      - event-ingestion
+      - behavior-analytics
+      - risk-correlation
+      - alert-investigation
+
+networks:
+  traceguard:
+    driver: bridge
+
+volumes:
+  rabbitmq_data:
+  ingestion_data:
+  analytics_data:
+  risk_data:
+  alerts_data:
