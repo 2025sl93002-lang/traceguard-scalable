@@ -4,6 +4,29 @@
   color-scheme: dark;
 }
 
+/*
+ * Light theme. Tailwind v4 compiles color utilities (e.g. `bg-slate-950`) to
+ * `var(--color-slate-950)`, so re-mapping the slate ramp + white under `.light`
+ * recolors the whole dark-designed UI with no per-component changes. Accent
+ * colors (sky/violet/emerald/amber/rose) are intentionally left untouched so
+ * severity and status stay vivid in both themes.
+ */
+html.light {
+  color-scheme: light;
+  --color-slate-950: #eef2f6; /* app canvas */
+  --color-slate-900: #ffffff; /* surfaces / cards */
+  --color-slate-800: #e2e8f0; /* borders */
+  --color-slate-700: #cbd5e1;
+  --color-slate-600: #94a3b8;
+  --color-slate-500: #64748b; /* subtle text */
+  --color-slate-400: #475569; /* muted text */
+  --color-slate-300: #334155;
+  --color-slate-200: #1e293b; /* body text */
+  --color-slate-100: #0f172a;
+  --color-slate-50: #0f172a;
+  --color-white: #0f172a; /* headings that used text-white become dark ink */
+}
+
 html,
 body {
   height: 100%;
@@ -14,6 +37,12 @@ body {
   background-image:
     radial-gradient(60rem 60rem at 110% -10%, rgba(56, 189, 248, 0.08), transparent),
     radial-gradient(50rem 50rem at -10% 10%, rgba(139, 92, 246, 0.08), transparent);
+}
+
+html.light body {
+  background-image:
+    radial-gradient(60rem 60rem at 110% -10%, rgba(56, 189, 248, 0.12), transparent),
+    radial-gradient(50rem 50rem at -10% 10%, rgba(139, 92, 246, 0.1), transparent);
 }
 
 /* Thin, product-grade scrollbars */
