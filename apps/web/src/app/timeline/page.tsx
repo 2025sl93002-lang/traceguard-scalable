@@ -25,9 +25,9 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
       <form className="mb-4 flex items-end gap-3" method="get">
         <div>
           <label className="mb-1 block text-[11px] text-slate-500">User ID</label>
-          <input name="userId" defaultValue={userId} placeholder="demo-alice  or  gh:2025sl93002-lang" className="w-80 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:border-sky-500/50 focus:outline-none" />
+          <input name="userId" defaultValue={userId} placeholder="demo-alice  or  gh:2025sl93002-lang" className="w-80 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:border-[#ef233c]/60 focus:outline-none" />
         </div>
-        <button className="rounded-lg bg-sky-500/90 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500">Show timeline</button>
+        <button className="rounded-lg bg-[#ef233c] px-4 py-2 text-sm font-medium text-white hover:bg-[#d11f33]">Show timeline</button>
       </form>
 
       <Card>
@@ -57,7 +57,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
         )}
       </Card>
 
-      <p className="mt-4 text-[11px] text-slate-600">Tip: run a scenario or use the <Link href="/workspace" className="text-sky-400">Demo Workspace</Link>, then view <code className="text-slate-400">demo-alice</code> / <code className="text-slate-400">demo-compromised</code> here.</p>
+      <p className="mt-4 text-[11px] text-slate-600">Tip: run a scenario or use the <Link href="/workspace" className="text-[#ef233c]">Demo Workspace</Link>, then view <code className="text-slate-400">demo-alice</code> / <code className="text-slate-400">demo-compromised</code> here.</p>
     </div>
   );
 }

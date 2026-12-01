@@ -10,7 +10,6 @@ import {
   ScrollText,
   Settings,
   Activity,
-  ShieldCheck,
   AppWindow,
   Clock,
 } from 'lucide-react';
@@ -33,11 +32,11 @@ export function Sidebar() {
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-800/60 bg-slate-950/60 px-4 py-6 lg:flex">
       <div className="mb-8 flex items-center gap-2.5 px-2">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-violet-600 shadow-lg shadow-sky-500/20">
-          <ShieldCheck className="h-5 w-5 text-white" />
+        <div className="flex h-9 w-9 items-center justify-center">
+          <div className="h-5 w-5 rotate-45 rounded-sm bg-[#ef233c] shadow-lg shadow-[#ef233c]/40" />
         </div>
         <div>
-          <div className="text-sm font-semibold tracking-tight text-white">TraceGuard</div>
+          <div className="font-manrope text-sm font-bold tracking-tight text-white">TraceGuard</div>
           <div className="text-[11px] text-slate-500">Behavioral Security</div>
         </div>
       </div>
@@ -57,7 +56,7 @@ export function Sidebar() {
                   : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-200',
               )}
             >
-              <Icon className={cn('h-4 w-4', active ? 'text-sky-400' : 'text-slate-500 group-hover:text-slate-300')} />
+              <Icon className={cn('h-4 w-4', active ? 'text-[#ef233c]' : 'text-slate-500 group-hover:text-slate-300')} />
               {item.label}
             </Link>
           );

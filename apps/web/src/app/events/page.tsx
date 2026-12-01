@@ -33,7 +33,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
       <form className="mb-4 flex flex-wrap items-end gap-3" method="get">
         <div>
           <label className="mb-1 block text-[11px] text-slate-500">Application</label>
-          <select name="applicationId" defaultValue={sp.applicationId ?? ''} className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-200 focus:border-sky-500/50 focus:outline-none">
+          <select name="applicationId" defaultValue={sp.applicationId ?? ''} className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-200 focus:border-[#ef233c]/60 focus:outline-none">
             {APPS.map((a) => (
               <option key={a} value={a}>{a === '' ? 'All applications' : a}</option>
             ))}
@@ -41,9 +41,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         </div>
         <div>
           <label className="mb-1 block text-[11px] text-slate-500">User ID</label>
-          <input name="userId" defaultValue={sp.userId ?? ''} placeholder="user-104" className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:border-sky-500/50 focus:outline-none" />
+          <input name="userId" defaultValue={sp.userId ?? ''} placeholder="user-104" className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:border-[#ef233c]/60 focus:outline-none" />
         </div>
-        <button className="rounded-lg bg-sky-500/90 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500">Filter</button>
+        <button className="rounded-lg bg-[#ef233c] px-4 py-2 text-sm font-medium text-white hover:bg-[#d11f33]">Filter</button>
         <Link href="/events" className="rounded-lg border border-slate-800 px-4 py-2 text-sm text-slate-400 hover:bg-slate-800/40">Reset</Link>
       </form>
 

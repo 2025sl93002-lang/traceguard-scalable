@@ -66,17 +66,17 @@ export default async function ApplicationsPage() {
 
       {/* Demo Workspace */}
       <Card className="mb-4">
-        <CardHeader title="Demo Workspace" subtitle="An in-app monitored business application" action={<Badge className="bg-sky-500/15 text-sky-300 ring-sky-500/30">Built-in</Badge>} />
+        <CardHeader title="Demo Workspace" subtitle="An in-app monitored business application" action={<Badge className="bg-[#ef233c]/15 text-red-300 ring-[#ef233c]/30">Built-in</Badge>} />
         <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500/20 to-transparent text-sky-300"><AppWindow className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-[#ef233c]/20 to-transparent text-red-300"><AppWindow className="h-5 w-5" /></span>
             <div>
               <div className="text-sm font-semibold text-white">demo-workspace</div>
               <div className="text-[11px] text-slate-500">Synthetic users perform permission-gated actions that emit real events.</div>
               <div className="mt-1 text-xs text-slate-400">Events received: <span className="font-semibold text-slate-200">{workspaceEvents}</span></div>
             </div>
           </div>
-          <Link href="/workspace" className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-200 hover:bg-sky-500/20">
+          <Link href="/workspace" className="inline-flex items-center gap-1.5 rounded-lg border border-[#ef233c]/40 bg-[#ef233c]/10 px-3 py-2 text-xs font-medium text-red-200 hover:bg-[#ef233c]/20">
             <Play className="h-3.5 w-3.5" /> Open workspace →
           </Link>
         </div>

@@ -77,7 +77,7 @@ export default async function InvestigationPage({ params }: { params: Promise<{ 
                     <div className="text-xs font-medium text-slate-300">{f.signalType.replace('_', ' ')}</div>
                     <div className="mt-0.5 text-xs text-slate-500">{f.description}</div>
                   </div>
-                  <Badge className="bg-sky-500/15 text-sky-300 ring-sky-500/30">+{f.contribution}</Badge>
+                  <Badge className="bg-violet-500/15 text-violet-300 ring-violet-500/30">+{f.contribution}</Badge>
                 </div>
               ))}
             </div>
@@ -127,7 +127,7 @@ export default async function InvestigationPage({ params }: { params: Promise<{ 
               {recs.length === 0 && <li className="text-slate-500">Review the evidence and confirm intent with the user.</li>}
               {recs.map((r, i) => (
                 <li key={i} className="flex gap-2">
-                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
+                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#ef233c]" />
                   {r}
                 </li>
               ))}

@@ -55,7 +55,7 @@ export default async function OverviewPage() {
 
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Recent Alerts" subtitle="Most recently raised" action={<Link href="/alerts" className="text-xs text-sky-400 hover:text-sky-300">View all →</Link>} />
+          <CardHeader title="Recent Alerts" subtitle="Most recently raised" action={<Link href="/alerts" className="text-xs text-[#ef233c] hover:text-red-400">View all →</Link>} />
           {recent.items.length === 0 ? (
             <EmptyState title="No recent alerts" description="Alerts raised by the risk-correlation pipeline will appear here." />
           ) : (
@@ -76,7 +76,7 @@ export default async function OverviewPage() {
           )}
         </Card>
         <Card>
-          <CardHeader title="Top-Risk Users" subtitle="Highest current behavioral risk" action={<Link href="/users" className="text-xs text-sky-400 hover:text-sky-300">View all →</Link>} />
+          <CardHeader title="Top-Risk Users" subtitle="Highest current behavioral risk" action={<Link href="/users" className="text-xs text-[#ef233c] hover:text-red-400">View all →</Link>} />
           {topUsers.length === 0 ? (
             <EmptyState title="No ranked users yet" description="User risk rankings appear after behavioral baselines are established." />
           ) : (

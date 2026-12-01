@@ -7,17 +7,19 @@ RUN npm install -g pnpm@11.15.1
 WORKDIR /app
 
 FROM base AS deps
-# Install the full workspace against the committed lockfile so dependency
-# resolution exactly matches local (Next's webpack is sensitive to ESM/CJS
-# version drift — a partial install picks incompatible transitive versions).
+# Copy only manifest files first so pnpm install is cached independently of
+# source changes — only a lockfile or package.json bump busts this layer.
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json ./
 COPY packages ./packages
 COPY services ./services
-COPY apps/web ./apps/web
+COPY apps/web/package.json ./apps/web/
 RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
 ENV NEXT_TELEMETRY_DISABLED=1
+# Copy the full source only for the build stage so changing src doesn't bust
+# the dependency-install cache layer above.
+COPY apps/web ./apps/web
 RUN pnpm --filter @traceguard/web build
 
 FROM base AS runner

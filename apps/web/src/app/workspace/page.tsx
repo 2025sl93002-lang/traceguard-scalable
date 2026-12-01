@@ -78,7 +78,7 @@ export default function WorkspacePage() {
               onClick={() => signIn(u)}
               className={cn(
                 'rounded-lg border px-4 py-3 text-left transition-colors',
-                current?.id === u.id ? 'border-sky-500/50 bg-sky-500/10' : 'border-slate-800 bg-slate-900/40 hover:bg-slate-800/50',
+                current?.id === u.id ? 'border-[#ef233c]/50 bg-[#ef233c]/10' : 'border-slate-800 bg-slate-900/40 hover:bg-slate-800/50',
                 u.id === 'demo-compromised' && 'border-rose-500/30',
               )}
             >
@@ -155,7 +155,7 @@ export default function WorkspacePage() {
       </Card>
 
       <p className="mt-4 text-center text-[11px] text-slate-600">
-        Actions here become real events. See them in the <Link href="/events" className="text-sky-400">Event Explorer</Link> and resulting alerts on the <Link href="/alerts" className="text-sky-400">Alerts</Link> page.
+        Actions here become real events. See them in the <Link href="/events" className="text-[#ef233c]">Event Explorer</Link> and resulting alerts on the <Link href="/alerts" className="text-[#ef233c]">Alerts</Link> page.
       </p>
     </div>
   );

@@ -5,44 +5,85 @@
 }
 
 /*
- * Light theme. Tailwind v4 compiles color utilities (e.g. `bg-slate-950`) to
- * `var(--color-slate-950)`, so re-mapping the slate ramp + white under `.light`
- * recolors the whole dark-designed UI with no per-component changes. Accent
- * colors (sky/violet/emerald/amber/rose) are intentionally left untouched so
- * severity and status stay vivid in both themes.
+ * Red-noir dark theme (default). Black canvas with a red glow + faint grid,
+ * Manrope display + Inter body. Brand accent is #ef233c; severity/status colors
+ * are deliberately left intact so CRITICAL/HIGH/etc. stay distinguishable.
  */
-html.light {
-  color-scheme: light;
-  --color-slate-950: #eef2f6; /* app canvas */
-  --color-slate-900: #ffffff; /* surfaces / cards */
-  --color-slate-800: #e2e8f0; /* borders */
-  --color-slate-700: #cbd5e1;
-  --color-slate-600: #94a3b8;
-  --color-slate-500: #64748b; /* subtle text */
-  --color-slate-400: #475569; /* muted text */
-  --color-slate-300: #334155;
-  --color-slate-200: #1e293b; /* body text */
-  --color-slate-100: #0f172a;
-  --color-slate-50: #0f172a;
-  --color-white: #0f172a; /* headings that used text-white become dark ink */
-}
-
 html,
 body {
   height: 100%;
 }
 
 body {
-  @apply bg-slate-950 text-slate-200 antialiased;
+  @apply text-slate-200 antialiased;
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background-color: #000;
   background-image:
-    radial-gradient(60rem 60rem at 110% -10%, rgba(56, 189, 248, 0.08), transparent),
-    radial-gradient(50rem 50rem at -10% 10%, rgba(139, 92, 246, 0.08), transparent);
+    radial-gradient(60rem 60rem at 110% -10%, rgba(239, 35, 60, 0.12), transparent),
+    radial-gradient(48rem 48rem at 50% 120%, rgba(239, 35, 60, 0.08), transparent),
+    linear-gradient(to bottom, #1a0505, #000 60%);
+}
+
+/* Faint vignetted grid behind everything. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 42px 42px;
+  -webkit-mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+  mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+}
+
+h1,
+h2,
+h3 {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+.font-manrope {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
+
+::selection {
+  background: #ef233c;
+  color: #fff;
+}
+
+/*
+ * Light theme. Re-maps the slate ramp + white under `.light` so the whole UI
+ * recolors with no per-component changes; disables the noir background.
+ */
+html.light {
+  color-scheme: light;
+  --color-slate-950: #eef2f6;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #e2e8f0;
+  --color-slate-700: #cbd5e1;
+  --color-slate-600: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-400: #475569;
+  --color-slate-300: #334155;
+  --color-slate-200: #1e293b;
+  --color-slate-100: #0f172a;
+  --color-slate-50: #0f172a;
+  --color-white: #0f172a;
 }
 
 html.light body {
+  background-color: var(--color-slate-950);
   background-image:
-    radial-gradient(60rem 60rem at 110% -10%, rgba(56, 189, 248, 0.12), transparent),
-    radial-gradient(50rem 50rem at -10% 10%, rgba(139, 92, 246, 0.1), transparent);
+    radial-gradient(60rem 60rem at 110% -10%, rgba(239, 35, 60, 0.08), transparent),
+    radial-gradient(50rem 50rem at -10% 10%, rgba(239, 35, 60, 0.05), transparent);
+}
+
+html.light body::before {
+  display: none;
 }
 
 /* Thin, product-grade scrollbars */
@@ -51,7 +92,7 @@ html.light body {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.4);
+  background: rgba(239, 35, 60, 0.35);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-track {

@@ -97,22 +97,22 @@ export function FeedbackForm({ alertId }: { alertId: string }) {
         value={analyst}
         onChange={(e) => setAnalyst(e.target.value)}
         placeholder="Analyst name"
-        className="w-full rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:border-sky-500/50 focus:outline-none"
+        className="w-full rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:border-[#ef233c]/60 focus:outline-none"
       />
       <textarea
         value={comment}
         onChange={(e) => setComment(e.target.value)}
         placeholder="Investigation note…"
         rows={3}
-        className="w-full rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:border-sky-500/50 focus:outline-none"
+        className="w-full rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:border-[#ef233c]/60 focus:outline-none"
       />
       <label className="flex items-center gap-2 text-xs text-slate-400">
-        <input type="checkbox" checked={falsePositive} onChange={(e) => setFalsePositive(e.target.checked)} className="accent-sky-500" />
+        <input type="checkbox" checked={falsePositive} onChange={(e) => setFalsePositive(e.target.checked)} className="accent-[#ef233c]" />
         Flag as false positive
       </label>
       <button
         disabled={pending || !analyst || !comment}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/90 px-3 py-2 text-xs font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-lg bg-[#ef233c] px-3 py-2 text-xs font-medium text-white hover:bg-[#d11f33] disabled:opacity-50"
       >
         {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessageSquarePlus className="h-3.5 w-3.5" />}
         {done ? 'Added' : 'Add feedback'}

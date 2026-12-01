@@ -41,13 +41,13 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
               name="q"
               defaultValue={sp.q ?? ''}
               placeholder="user, title, application…"
-              className="w-full rounded-lg border border-slate-800 bg-slate-900/60 py-2 pl-8 pr-3 text-sm text-slate-200 placeholder:text-slate-600 focus:border-sky-500/50 focus:outline-none"
+              className="w-full rounded-lg border border-slate-800 bg-slate-900/60 py-2 pl-8 pr-3 text-sm text-slate-200 placeholder:text-slate-600 focus:border-[#ef233c]/60 focus:outline-none"
             />
           </div>
         </div>
         <Select name="severity" label="Severity" options={SEVERITIES} value={sp.severity} />
         <Select name="status" label="Status" options={STATUSES} value={sp.status} />
-        <button className="rounded-lg bg-sky-500/90 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500">Filter</button>
+        <button className="rounded-lg bg-[#ef233c] px-4 py-2 text-sm font-medium text-white hover:bg-[#d11f33]">Filter</button>
         <Link href="/alerts" className="rounded-lg border border-slate-800 px-4 py-2 text-sm text-slate-400 hover:bg-slate-800/40">
           Reset
         </Link>
@@ -80,7 +80,7 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
                     <SeverityBadge severity={a.severity} />
                   </td>
                   <td className="px-5 py-3">
-                    <Link href={`/alerts/${a.id}`} className="font-medium text-slate-200 group-hover:text-sky-300">
+                    <Link href={`/alerts/${a.id}`} className="font-medium text-slate-200 group-hover:text-red-400">
                       {a.title}
                     </Link>
                   </td>
@@ -108,7 +108,7 @@ function Select({ name, label, options, value }: { name: string; label: string; 
       <select
         name={name}
         defaultValue={value ?? ''}
-        className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-200 focus:border-sky-500/50 focus:outline-none"
+        className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-200 focus:border-[#ef233c]/60 focus:outline-none"
       >
         {options.map((o) => (
           <option key={o} value={o}>

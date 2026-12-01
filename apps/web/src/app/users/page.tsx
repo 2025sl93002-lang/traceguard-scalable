@@ -50,7 +50,7 @@ export default async function UsersPage() {
               {rows.map(({ p, risk: r }) => (
                 <tr key={p.userId} className="group border-b border-slate-800/40 last:border-0 hover:bg-slate-800/30">
                   <td className="px-5 py-3">
-                    <Link href={`/users/${encodeURIComponent(p.userId)}`} className="font-mono text-xs text-slate-200 group-hover:text-sky-300">
+                    <Link href={`/users/${encodeURIComponent(p.userId)}`} className="font-mono text-xs text-slate-200 group-hover:text-red-400">
                       {p.userId}
                     </Link>
                     {p.coldStart && <span className="ml-2 text-[10px] text-slate-600">cold-start</span>}
