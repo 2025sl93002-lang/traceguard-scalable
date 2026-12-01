@@ -5,6 +5,7 @@ import type { Alert, RiskFactor } from '@traceguard/shared-types';
 export interface AnalysisResult {
   provider: 'claude' | 'local';
   analysis: string;
+  model?: string;
 }
 
 const SYSTEM = `You are a security operations analyst assistant for TraceGuard, a behavioral security platform.
@@ -49,12 +50,18 @@ export async function analyzeAlert(alert: Alert): Promise<AnalysisResult> {
   const summary = alertSummary(alert);
 
   if (process.env.ANTHROPIC_API_KEY) {
+    const model = process.env.ANTHROPIC_MODEL ?? 'claude-opus-5-5';
     try {
-      const client = new Anthropic();
+      const client = new Anthropic({
+        apiKey: process.env.ANTHROPIC_API_KEY,
+        // Support a custom Anthropic-compatible gateway (e.g. a corporate proxy).
+        ...(process.env.ANTHROPIC_BASE_URL ? { baseURL: process.env.ANTHROPIC_BASE_URL } : {}),
+      });
+      // Kept to the widely-compatible Messages shape (no output_config/thinking)
+      // so it works across gateways and older models.
       const res = await client.messages.create({
-        model: 'claude-opus-5-5',
+        model,
         max_tokens: 1200,
-        output_config: { effort: 'low' },
         system: SYSTEM,
         messages: [{ role: 'user', content: summary }],
       });
@@ -62,7 +69,7 @@ export async function analyzeAlert(alert: Alert): Promise<AnalysisResult> {
         .map((b) => (b.type === 'text' ? b.text : ''))
         .join('\n')
         .trim();
-      if (text) return { provider: 'claude', analysis: text };
+      if (text) return { provider: 'claude', analysis: text, model };
     } catch {
       // Fall through to local analysis on any API error.
     }

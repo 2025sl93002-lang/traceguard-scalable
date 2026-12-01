@@ -166,6 +166,10 @@ services:
       GITHUB_REPO: ${GITHUB_REPO:-}
       GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports: ["3000:3000"]
     depends_on:
       - event-ingestion
