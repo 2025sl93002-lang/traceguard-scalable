@@ -4,21 +4,26 @@ import type { Alert, RiskFactor } from '@traceguard/shared-types';
 
 export interface AnalysisResult {
   provider: 'claude' | 'local';
-  analysis: string;
   model?: string;
+  pattern: string;
+  reason: string;
+  steps: string[];
 }
 
 const SYSTEM = `You are a security operations analyst assistant for TraceGuard, a behavioral security platform.
-Given the structured evidence for one alert, write a concise assessment (about 120-180 words) covering:
-1. What behavioral pattern the signals form, read together.
-2. Why it warrants investigation (reference the specific evidence).
-3. 2-3 concrete recommended next steps for an analyst.
+Given structured alert evidence, return ONLY valid JSON with exactly these keys:
+{
+  "pattern": "2-3 sentences describing what behavioral pattern the signals form together.",
+  "reason": "2-3 sentences on why this warrants investigation, referencing specific evidence.",
+  "steps": ["Step 1 as a complete sentence.", "Step 2.", "Step 3."]
+}
 
 Strict rules:
+- Respond with JSON only — no markdown, no preamble, no trailing text.
 - Base everything ONLY on the evidence provided. Do not invent facts, IPs, or data.
-- Do NOT label the user as malicious, compromised, or guilty. Frame as "suspicious activity detected — investigation recommended."
+- Do NOT label the user as malicious, compromised, or guilty. Frame as suspicious activity warranting investigation.
 - Describe observable behavior and deviations, never intent, motive, or personality.
-- Be direct and useful to a human analyst. No preamble.`;
+- steps array must have 2-3 items.`;
 
 function alertSummary(alert: Alert): string {
   const factors = (alert.evidence?.factors as RiskFactor[] | undefined) ?? [];
@@ -69,46 +74,55 @@ export async function analyzeAlert(alert: Alert): Promise<AnalysisResult> {
         .map((b) => (b.type === 'text' ? b.text : ''))
         .join('\n')
         .trim();
-      if (text) return { provider: 'claude', analysis: text, model };
+      if (text) {
+        // Strip any accidental markdown code fences before parsing.
+        const json = text.replace(/^```[a-z]*\n?/i, '').replace(/\n?```$/i, '').trim();
+        const parsed = JSON.parse(json) as { pattern: string; reason: string; steps: string[] };
+        return { provider: 'claude', model, ...parsed };
+      }
     } catch {
       // Fall through to local analysis on any API error.
     }
   }
 
-  return { provider: 'local', analysis: localAnalysis(alert) };
+  return { provider: 'local', ...localAnalysis(alert) };
 }
 
-/** Transparent local narrative composed from the structured evidence. */
-function localAnalysis(alert: Alert): string {
+/** Transparent local analysis composed from the structured evidence. */
+function localAnalysis(alert: Alert): { pattern: string; reason: string; steps: string[] } {
   const factors = (alert.evidence?.factors as RiskFactor[] | undefined) ?? [];
   const types = new Set(factors.map((f) => f.signalType));
-  const parts: string[] = [];
-
-  parts.push(
-    `Suspicious activity detected for ${alert.userId} (${alert.userRole}) — investigation recommended. ` +
-      `The correlated signals produced a ${alert.severity} risk score of ${alert.riskScore}/100.`,
-  );
 
   const observations: string[] = [];
   if (types.has('UNAUTHORIZED_ACCESS')) observations.push('attempts to reach resources the user lacks permission for');
   if (types.has('PERMISSION_CHANGE')) observations.push('a permission or role change');
   if (types.has('VOLUME_ANOMALY')) observations.push('an unusually large data export/download');
-  if (types.has('OFF_HOURS_ACTIVITY')) observations.push('activity outside the user’s normal hours');
-  if (types.has('FREQUENCY_SPIKE')) observations.push('a burst of activity well above the user’s baseline rate');
+  if (types.has('OFF_HOURS_ACTIVITY')) observations.push("activity outside the user's normal hours");
+  if (types.has('FREQUENCY_SPIKE')) observations.push("a burst of activity well above the user's baseline rate");
   if (types.has('PEER_DEVIATION')) observations.push('activity far above same-role peers');
   if (types.has('NEW_RESOURCE_ACCESS')) observations.push('access to resources not seen before for this user');
   if (types.has('UNUSUAL_SEQUENCE') || types.has('CORRELATED_SEQUENCE')) observations.push('a known suspicious action sequence');
   if (types.has('REPEATED_LOGIN_FAILURE')) observations.push('repeated failed logins before success');
 
-  if (observations.length) {
-    parts.push(`The evidence shows ${observations.slice(0, -1).join(', ')}${observations.length > 1 ? ', and ' : ''}${observations.slice(-1)}. Read together, these deviate meaningfully from the user’s established baseline and peer group.`);
-  }
+  const obsList = observations.length
+    ? `The evidence includes ${observations.slice(0, -1).join(', ')}${observations.length > 1 ? ', and ' : ''}${observations.at(-1)}.`
+    : 'Multiple correlated signals deviate from the established baseline.';
+
+  const pattern =
+    `Suspicious activity detected for ${alert.userId} (${alert.userRole}) — investigation recommended. ` +
+    `The correlated signals produced a ${alert.severity} risk score of ${alert.riskScore}/100. ` +
+    obsList;
+
+  const reason =
+    `These signals deviate meaningfully from the user's established baseline and peer group. ` +
+    `The combination of ${factors.length} contributing factors triggered this ${alert.severity} alert. ` +
+    `Review is warranted before determining whether the activity was authorized.`;
 
   const steps: string[] = ['Confirm with the user (or their manager) whether this activity was expected.'];
   if (types.has('UNAUTHORIZED_ACCESS')) steps.push('Review access-control logs and consider session containment if attempts continue.');
   if (types.has('VOLUME_ANOMALY')) steps.push('Inspect the exported dataset and verify a legitimate business justification.');
   if (types.has('PERMISSION_CHANGE')) steps.push('Verify the permission change went through the normal approval process.');
-  parts.push('Recommended next steps: ' + steps.slice(0, 3).map((s, i) => `(${i + 1}) ${s}`).join(' '));
+  if (steps.length < 2) steps.push('Cross-reference with recent tickets or change requests for a business justification.');
 
-  return parts.join('\n\n');
+  return { pattern, reason, steps: steps.slice(0, 3) };
 }
