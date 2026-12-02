@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+// Shared gRPC contract between the Python threat-intel service (server) and the
+// risk-correlation service (Node client). Single source of truth for both
+// languages — the same role shared-contracts plays for the RabbitMQ topology.
+package traceguard.threat.v1;
+
+service ThreatIntel {
+  // Synchronous enrichment: risk-correlation calls this while scoring and needs
+  // the verdict before it can finalize the risk assessment.
+  rpc CheckThreat (ThreatQuery) returns (ThreatVerdict);
+}
+
+message ThreatQuery {
+  string user_id = 1;
+  string user_role = 2;
+  repeated string application_ids = 3;
+  repeated string resources = 4;
+}
+
+message ThreatVerdict {
+  bool on_watchlist = 1;
+  int32 threat_score = 2;        // 0..100 suggested contribution to the risk score
+  repeated string reasons = 3;   // human-readable, transparent — no opaque numbers
+}

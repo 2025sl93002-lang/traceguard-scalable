@@ -63,4 +63,29 @@ describe('evaluateRisk', () => {
     });
     expect(r.applicationIds.sort()).toEqual(['crm-demo', 'hr-demo']);
   });
+
+  it('adds a THREAT_INTEL_MATCH factor when a threat verdict is supplied', () => {
+    const r = evaluateRisk({
+      userId: 'acme:mallory',
+      sessionId: 's',
+      alertThreshold: 60,
+      signals: [signal({ type: 'OFF_HOURS_ACTIVITY', score: 0.5 })],
+      threat: { score: 30, reasons: ['user account acme:mallory flagged compromised in threat feed'] },
+    });
+    const factor = r.factors.find((f) => f.signalType === 'THREAT_INTEL_MATCH');
+    expect(factor).toBeDefined();
+    expect(factor?.contribution).toBe(30);
+    expect(factor?.description).toContain('compromised');
+  });
+
+  it('ignores an empty threat verdict (graceful degradation)', () => {
+    const r = evaluateRisk({
+      userId: 'u',
+      sessionId: 's',
+      alertThreshold: 60,
+      signals: [signal({ type: 'OFF_HOURS_ACTIVITY', score: 0.5 })],
+      threat: { score: 0, reasons: [] },
+    });
+    expect(r.factors.some((f) => f.signalType === 'THREAT_INTEL_MATCH')).toBe(false);
+  });
 });

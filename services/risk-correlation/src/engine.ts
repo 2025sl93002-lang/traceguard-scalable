@@ -31,6 +31,8 @@ export interface EvaluateInput {
   sessionId: string;
   signals: AnomalySignal[];
   alertThreshold: number;
+  /** Optional synchronous enrichment from the threat-intel gRPC service. */
+  threat?: { score: number; reasons: string[] };
 }
 
 /**
@@ -65,6 +67,16 @@ export function evaluateRisk(input: EvaluateInput): RiskAssessment {
       weight: bonus,
       contribution: bonus,
       description: `Correlated suspicious sequence detected: ${sequenceMatch.join(' → ')}`,
+    });
+  }
+
+  // Threat-intel enrichment (synchronous gRPC lookup, resolved by the caller).
+  if (input.threat && input.threat.score > 0) {
+    factors.push({
+      signalType: 'THREAT_INTEL_MATCH',
+      weight: input.threat.score,
+      contribution: input.threat.score,
+      description: input.threat.reasons.join(' · ') || 'Matched external threat-intel watchlist',
     });
   }
 

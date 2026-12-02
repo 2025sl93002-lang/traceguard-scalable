@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Activity, RefreshCw, CircleCheck, CircleX, CircleAlert } from 'lucide-react';
 import { Card, CardHeader, PageHeader, Badge } from '@/components/ui';
+import { Topology, TopologyLegend } from '@/components/topology';
 import { cn } from '@/lib/ui';
 
 interface HealthResponse {
@@ -22,6 +23,11 @@ const BREAKER_BADGE: Record<string, string> = {
   CLOSED: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30',
   HALF_OPEN: 'bg-amber-500/15 text-amber-300 ring-amber-500/30',
   OPEN: 'bg-rose-500/15 text-rose-300 ring-rose-500/30',
+};
+
+const BREAKER_DESC: Record<string, string> = {
+  'gateway->alert-service': 'BFF → alert-investigation (REST). Fails fast to a degraded UI.',
+  'risk->threat-intel': 'risk-correlation → threat-intel (gRPC). Falls back to an empty verdict.',
 };
 
 const FLOW = [
@@ -60,7 +66,7 @@ export default function SystemPage() {
     <div>
       <PageHeader
         title="System & Health"
-        description="Live status of the four backend services, the message pipeline, and the gateway circuit breaker."
+        description="Live status of the backend services, the message pipeline, and the circuit breakers guarding synchronous dependencies."
         action={
           <button
             onClick={load}
@@ -97,12 +103,15 @@ export default function SystemPage() {
       </div>
 
       <Card className="mt-6">
-        <CardHeader title="Circuit Breaker" subtitle="gateway → alert-service synchronous dependency" />
+        <CardHeader title="Circuit Breakers" subtitle="Synchronous dependencies guarded against cascading failure" />
         <div className="divide-y divide-slate-800/60">
           {(data?.breakers ?? []).map((b) => (
             <div key={b.name} className="flex items-center justify-between px-5 py-4">
               <div>
                 <div className="font-mono text-xs text-slate-300">{b.name}</div>
+                {BREAKER_DESC[b.name] && (
+                  <div className="mt-0.5 text-[11px] text-slate-400">{BREAKER_DESC[b.name]}</div>
+                )}
                 <div className="mt-1 text-[11px] text-slate-500">
                   consecutive failures: {b.consecutiveFailures} · times opened: {b.openedCount}
                   {b.lastError ? ` · last error: ${b.lastError}` : ''}
@@ -113,6 +122,14 @@ export default function SystemPage() {
           ))}
           {!data?.breakers?.length && <div className="px-5 py-4 text-sm text-slate-500">No breaker data.</div>}
         </div>
+      </Card>
+
+      <Card className="mt-6">
+        <CardHeader title="Live Network Topology" subtitle="Real service graph — traffic animates along each edge; a node and its links turn red when it goes down" />
+        <div className="px-3 py-4">
+          <Topology health={data} />
+        </div>
+        <TopologyLegend />
       </Card>
 
       <Card className="mt-6">

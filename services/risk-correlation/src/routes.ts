@@ -4,6 +4,7 @@ import { asyncHandler, HttpError } from '@traceguard/shared-utils';
 import { config } from './config.js';
 import { evaluateRisk } from './engine.js';
 import type { PgRiskStore } from './pg-store.js';
+import type { ThreatIntelGateway } from './threat-client.js';
 
 const anomalySignalSchema = z.object({
   id: z.string(),
@@ -37,8 +38,16 @@ const evaluateSchema = z.object({
   signals: z.array(anomalySignalSchema).min(1),
 });
 
-export function createRiskRouter(store: PgRiskStore): Router {
+export function createRiskRouter(store: PgRiskStore, threat: ThreatIntelGateway): Router {
   const router = Router();
+
+  // Live circuit-breaker state for the dashboard /system page.
+  router.get(
+    '/risk/breakers',
+    asyncHandler(async (_req, res) => {
+      res.json({ items: [threat.snapshot()] });
+    }),
+  );
 
   // On-demand evaluation (used for demos/testing); the live path is the consumer.
   router.post(

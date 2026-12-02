@@ -131,7 +131,7 @@ export interface BehaviorProfile {
 // ---------------------------------------------------------------------------
 
 export interface RiskFactor {
-  signalType: AnomalySignalType | 'CORRELATED_SEQUENCE';
+  signalType: AnomalySignalType | 'CORRELATED_SEQUENCE' | 'THREAT_INTEL_MATCH';
   weight: number;
   contribution: number;
   description: string;

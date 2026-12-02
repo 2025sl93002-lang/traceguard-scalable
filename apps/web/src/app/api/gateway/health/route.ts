@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getServicesHealth, breakerSnapshots } from '@/lib/gateway';
+import { getServicesHealth, breakerSnapshots, remoteBreakerSnapshots } from '@/lib/gateway';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const [services, breakers] = await Promise.all([getServicesHealth(), Promise.resolve(breakerSnapshots())]);
+  const [services, remoteBreakers] = await Promise.all([getServicesHealth(), remoteBreakerSnapshots()]);
+  const breakers = [...breakerSnapshots(), ...remoteBreakers];
   const up = services.filter((s) => s.status === 'ok').length;
   return NextResponse.json({
     services,

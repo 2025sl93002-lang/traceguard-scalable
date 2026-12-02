@@ -4,8 +4,21 @@ import type { AnomalySignal, RiskAssessment, Severity } from '@traceguard/shared
 import { config } from './config.js';
 import { evaluateRisk } from './engine.js';
 import type { PgRiskStore } from './pg-store.js';
+import type { ThreatIntelGateway } from './threat-client.js';
 
 const SEVERITY_RANK: Record<Severity, number> = { INFO: 0, LOW: 1, MEDIUM: 2, HIGH: 3, CRITICAL: 4 };
+
+/** Collect distinct resource identifiers from a set of signals' evidence. */
+function resourcesFrom(signals: AnomalySignal[]): string[] {
+  const out = new Set<string>();
+  for (const s of signals) {
+    const r = s.evidence?.resource;
+    if (typeof r === 'string') out.add(r);
+    const rs = s.evidence?.resources;
+    if (Array.isArray(rs)) for (const v of rs) if (typeof v === 'string') out.add(v);
+  }
+  return [...out];
+}
 
 /** Payload published on `risk.evaluated` — carries everything the alert service needs. */
 export interface RiskEvaluatedPayload {
@@ -21,7 +34,12 @@ export interface RiskEvaluatedPayload {
  * the user+session within the window, persists the assessment, and — when the
  * risk crosses the alert threshold — publishes `risk.evaluated`. Idempotent.
  */
-export function registerRiskConsumer(broker: Broker, store: PgRiskStore, logger: Logger): Promise<void> {
+export function registerRiskConsumer(
+  broker: Broker,
+  store: PgRiskStore,
+  threat: ThreatIntelGateway,
+  logger: Logger,
+): Promise<void> {
   // prefetch=1: process signals for a session serially so the alert-escalation
   // de-duplication below is deterministic. Horizontal scale still comes from
   // running multiple competing consumer instances.
@@ -39,11 +57,23 @@ export function registerRiskConsumer(broker: Broker, store: PgRiskStore, logger:
     const priorMaxRank = priorSeverities.reduce((max, s) => Math.max(max, SEVERITY_RANK[s as Severity] ?? 0), -1);
 
     const signals = await store.recentSignals(signal.userId, signal.sessionId, config.correlationWindowMs);
+
+    // Synchronous gRPC enrichment: ask threat-intel before finalizing the score.
+    // Degrades gracefully (empty verdict) if threat-intel is unavailable.
+    const applicationIds = [...new Set(signals.map((s) => s.applicationId))];
+    const verdict = await threat.checkThreat({
+      userId: signal.userId,
+      userRole: signal.userRole ?? 'unknown',
+      applicationIds,
+      resources: resourcesFrom(signals),
+    });
+
     const assessment = evaluateRisk({
       userId: signal.userId,
       sessionId: signal.sessionId,
       signals,
       alertThreshold: config.alertThreshold,
+      threat: { score: verdict.threatScore, reasons: verdict.reasons },
     });
     await store.saveAssessment(assessment);
 

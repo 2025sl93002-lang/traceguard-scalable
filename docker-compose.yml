@@ -92,6 +92,19 @@ services:
     restart: unless-stopped
 
   # ---------------------------------------------------------------- services
+  threat-intel:
+    <<: *service-defaults
+    build: { context: ., dockerfile: services/threat-intel/Dockerfile }
+    image: traceguard/threat-intel:0.1.0
+    environment:
+      PORT: 50051
+    ports: ["50051:50051"]
+    healthcheck:
+      test: ["CMD", "python", "health_check.py"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
   event-ingestion:
     <<: *service-defaults
     build: { context: ., dockerfile: services/event-ingestion/Dockerfile }
@@ -130,11 +143,13 @@ services:
       DATABASE_URL: postgres://${PG_USER:-traceguard}:${PG_PASS:-traceguard}@risk-db:5432/risk_db
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-traceguard}:${RABBITMQ_PASS:-traceguard}@rabbitmq:5672
       RISK_ALERT_THRESHOLD: ${RISK_ALERT_THRESHOLD:-60}
+      THREAT_INTEL_ADDR: threat-intel:50051
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports: ["4003:4003"]
     depends_on:
       risk-db: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
+      threat-intel: { condition: service_healthy }
 
   alert-investigation:
     <<: *service-defaults

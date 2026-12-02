@@ -35,6 +35,20 @@ export function breakerSnapshots(): CircuitSnapshot[] {
   return [alertBreaker.snapshot];
 }
 
+/**
+ * Fetch circuit-breaker snapshots that live inside downstream services (e.g. the
+ * risk-correlation → threat-intel gRPC breaker). Returns [] if the service is
+ * unreachable so the System page still renders the local gateway breaker.
+ */
+export async function remoteBreakerSnapshots(): Promise<CircuitSnapshot[]> {
+  try {
+    const { items } = await serviceFetch<{ items: CircuitSnapshot[] }>('risk', '/api/v1/risk/breakers');
+    return items ?? [];
+  } catch {
+    return [];
+  }
+}
+
 async function rawFetch(url: string, init?: RequestInit, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

@@ -14,12 +14,14 @@ import { config } from './config.js';
 import { PgRiskStore } from './pg-store.js';
 import { createRiskRouter } from './routes.js';
 import { registerRiskConsumer } from './consumer.js';
+import { ThreatIntelGateway } from './threat-client.js';
 
 const logger = createLogger(config.service);
 
 const pool = createPool(config.databaseUrl);
 await runMigrations(pool, migrationsDir(import.meta.url), logger);
 const store = new PgRiskStore(pool);
+const threat = new ThreatIntelGateway(logger);
 
 const broker = new Broker({
   url: config.rabbitUrl,
@@ -31,7 +33,7 @@ const broker = new Broker({
 });
 void broker
   .connect()
-  .then(() => registerRiskConsumer(broker, store, logger))
+  .then(() => registerRiskConsumer(broker, store, threat, logger))
   .catch((err) => logger.error({ err }, 'rabbitmq setup failed'));
 
 const app = createApp({
@@ -42,11 +44,11 @@ const app = createApp({
     { name: 'rabbitmq', check: () => broker.isConnected() },
   ],
 });
-app.use('/api/v1', createRiskRouter(store));
+app.use('/api/v1', createRiskRouter(store, threat));
 finalizeApp(app, logger);
 
 const server = app.listen(config.port, () => {
   logger.info({ port: config.port }, `${config.service} listening`);
 });
 
-installGracefulShutdown(server, logger, [() => broker.close(), () => pool.end()]);
+installGracefulShutdown(server, logger, [() => broker.close(), () => threat.close(), () => pool.end()]);
