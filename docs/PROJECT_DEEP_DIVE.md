@@ -62,6 +62,8 @@
 
 ## 2. All Services & Components
 
+> **Service taxonomy.** The platform has **five backend services** plus the web app. Four of them — `event-ingestion → behavior-analytics → risk-correlation → alert-investigation` — form the **RabbitMQ-decoupled event pipeline**, each a Node/TypeScript service with its own Postgres database. The fifth, `threat-intel`, is a **supporting/enrichment service** (Python/gRPC, no database): it is *not* a pipeline stage but a synchronous dependency that `risk-correlation` queries while scoring. The `web` app is the BFF/gateway + dashboard, not a pipeline service. So: **four pipeline services + one enrichment service + the BFF.**
+
 ### 2.1 Event Ingestion Service (`services/event-ingestion` — port 4001)
 
 **What it does:**
@@ -148,6 +150,8 @@ The platform's one **polyglot** service — written in **Python**, not Node — 
 ```proto
 rpc CheckThreat (ThreatQuery) returns (ThreatVerdict);
 ```
+
+**It is a service, but not a pipeline service.** Unlike the four pipeline microservices, threat-intel consumes no RabbitMQ messages, publishes none, and has **no database** (its watchlist is held in memory). It sits *beside* the pipeline as a **supporting/enrichment service** — a synchronous gRPC dependency that `risk-correlation` calls mid-scoring. Think of it as a library that happens to run as a separate, independently deployable, independently scalable process in another language.
 
 **Why it exists:** `risk-correlation` calls it **synchronously while scoring** — the risk score can't be finalized until the threat verdict is known. That "caller needs an answer before proceeding" shape is exactly where gRPC fits and a message queue does not (see Section 5).
 
