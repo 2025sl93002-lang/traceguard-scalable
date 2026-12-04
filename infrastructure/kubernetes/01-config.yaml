@@ -1,0 +1,45 @@
+# Shared non-secret config (mirrors the defaults in docker-compose.yml / .env).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: traceguard-config
+  namespace: traceguard
+data:
+  LOG_LEVEL: "info"
+  INGESTION_RATE_LIMIT_PER_MIN: "600"
+  ANALYTICS_COLD_START_THRESHOLD: "20"
+  RISK_ALERT_THRESHOLD: "60"
+  GATEWAY_TIMEOUT_MS: "3000"
+  # Circuit breaker (gateway -> alert-service)
+  CB_FAILURE_THRESHOLD: "5"
+  CB_TIMEOUT_MS: "3000"
+  CB_OPEN_MS: "15000"
+  CB_HALF_OPEN_ATTEMPTS: "2"
+  # Gateway -> service URLs resolve via Kubernetes Service DNS (same names as Compose).
+  EVENT_INGESTION_URL: "http://event-ingestion:4001"
+  ANALYTICS_URL: "http://behavior-analytics:4002"
+  RISK_URL: "http://risk-correlation:4003"
+  ALERT_URL: "http://alert-investigation:4004"
+  THREAT_INTEL_ADDR: "threat-intel:50051"
+---
+# Demo credentials and keys. Values mirror .env; stringData keeps them readable.
+# For a real deployment these would come from a sealed/external secret store.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: traceguard-secrets
+  namespace: traceguard
+type: Opaque
+stringData:
+  PG_USER: "traceguard"
+  PG_PASS: "traceguard"
+  RABBITMQ_USER: "traceguard"
+  RABBITMQ_PASS: "traceguard"
+  INGESTION_API_KEYS: "demo-key-crm,demo-key-hr,demo-key-coderepo,demo-key-docmgmt"
+  INGESTION_API_KEY: "demo-key-crm"
+  GITHUB_OWNER: "2025sl93002-lang"
+  GITHUB_REPO: "traceguard-scalable"
+  GITHUB_WEBHOOK_SECRET: "tg-demo-secret-123"
+  ANTHROPIC_API_KEY: ""
+  ANTHROPIC_BASE_URL: ""
+  ANTHROPIC_MODEL: ""

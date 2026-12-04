@@ -68,7 +68,7 @@ traceguard/
 │   └── shared-utils/          logger, config, HTTP app, circuit breaker, shutdown
 ├── infrastructure/
 │   ├── docker/                (compose at repo root)
-│   ├── kubernetes/            (Phase 7)
+│   ├── kubernetes/            manifests + kind config for the self-healing demo
 │   └── rabbitmq/
 ├── docs/                      assignment report, demo script, presentation outline
 ├── docker-compose.yml
@@ -112,6 +112,25 @@ docker compose up --build
 | Services | http://localhost:4001–4004/health |
 
 Shutdown: `docker compose down` (add `-v` to drop the database/broker volumes).
+
+---
+
+## Kubernetes self-healing demo
+
+Run the whole stack on a local **kind** cluster and demonstrate self-healing —
+delete a pod and watch Kubernetes recreate it automatically (ReplicaSet
+reconciliation), plus liveness/readiness probes wired to each service's
+`/health` and `/ready` endpoints.
+
+```bash
+docker compose build          # ensure images exist (once)
+./scripts/k8s-up.sh           # install kind if needed, create cluster, deploy
+./scripts/k8s-selfheal-demo.sh  # kill a pod, watch it come back
+./scripts/k8s-down.sh         # tear down
+```
+
+Manifests, probe details, and the full demo walkthrough live in
+[`infrastructure/kubernetes/`](infrastructure/kubernetes/README.md).
 
 ---
 

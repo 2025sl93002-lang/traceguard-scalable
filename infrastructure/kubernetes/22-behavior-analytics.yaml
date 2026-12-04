@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: behavior-analytics
+  namespace: traceguard
+  labels: { app: behavior-analytics, tier: service }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: behavior-analytics }
+  template:
+    metadata:
+      labels: { app: behavior-analytics, tier: service }
+    spec:
+      containers:
+        - name: behavior-analytics
+          image: traceguard/behavior-analytics:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{ name: http, containerPort: 4002 }]
+          env:
+            - { name: PORT, value: "4002" }
+            - { name: DATABASE_URL, value: "postgres://traceguard:traceguard@analytics-db:5432/analytics_db" }
+            - { name: RABBITMQ_URL, value: "amqp://traceguard:traceguard@rabbitmq:5672" }
+            - name: ANALYTICS_COLD_START_THRESHOLD
+              valueFrom: { configMapKeyRef: { name: traceguard-config, key: ANALYTICS_COLD_START_THRESHOLD } }
+            - name: LOG_LEVEL
+              valueFrom: { configMapKeyRef: { name: traceguard-config, key: LOG_LEVEL } }
+          livenessProbe:
+            httpGet: { path: /health, port: 4002 }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /ready, port: 4002 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 6
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: behavior-analytics
+  namespace: traceguard
+spec:
+  selector: { app: behavior-analytics }
+  ports: [{ name: http, port: 4002, targetPort: 4002 }]

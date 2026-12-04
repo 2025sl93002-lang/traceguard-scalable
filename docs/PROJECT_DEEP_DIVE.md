@@ -14,8 +14,9 @@
 6. [Data Flow — End to End](#6-data-flow--end-to-end)
 7. [Shared Packages](#7-shared-packages)
 8. [Infrastructure & Docker Compose](#8-infrastructure--docker-compose)
-9. [AI Analysis (Anthropic Claude)](#9-ai-analysis-anthropic-claude)
-10. [Common Interview / Demo Questions](#10-common-interview--demo-questions)
+9. [Kubernetes — Self-Healing & Orchestration](#9-kubernetes--self-healing--orchestration)
+10. [AI Analysis (Anthropic Claude)](#10-ai-analysis-anthropic-claude)
+11. [Common Interview / Demo Questions](#11-common-interview--demo-questions)
 
 ---
 
@@ -491,7 +492,60 @@ docker compose up --build
 
 ---
 
-## 9. AI Analysis (Anthropic Claude)
+## 9. Kubernetes — Self-Healing & Orchestration
+
+Docker Compose restarts a crashed container (`restart: unless-stopped`), but that is the extent of its healing. Kubernetes adds a true **control loop**: you declare the *desired state* (e.g. "1 replica of `event-ingestion`") and controllers continuously reconcile reality back to it. This is where **self-healing** is a first-class, demonstrable behaviour — a deleted or dead pod is recreated with no human action and no scripted restart.
+
+The manifests live in [`infrastructure/kubernetes/`](../infrastructure/kubernetes/) and run on a local **kind** (Kubernetes-in-Docker) cluster. Service and Deployment names deliberately match the Docker Compose DNS names (`event-ingestion`, `ingestion-db`, `rabbitmq`, …), so the BFF's `EVENT_INGESTION_URL=http://event-ingestion:4001` resolves identically via Kubernetes Service DNS — **no application code changes**.
+
+### The three self-healing mechanisms
+
+| Mechanism | Manifest field | Recovers from | How you observe it |
+|---|---|---|---|
+| **ReplicaSet reconciliation** | `kind: Deployment` + `replicas` | A pod is deleted, OOM-killed, or its node dies | The Deployment's ReplicaSet immediately creates a replacement pod to restore the desired replica count — **new pod name, reset age** |
+| **Liveness probe** | `livenessProbe` → `GET /health` | A process that is alive but **hung** (stops answering health) | The kubelet restarts the container *in place*; `RESTARTS` increments, pod name unchanged |
+| **Readiness probe** | `readinessProbe` → `GET /ready` | A pod still booting, migrations not done, DB/broker not yet connected | The pod is held **out of the Service endpoints** until `/ready` returns 200, so traffic never reaches an unhealthy pod |
+
+These reuse endpoints the services already expose — `/health` and `/ready` from `createApp()` in [`packages/shared-utils/src/http.ts`](../packages/shared-utils/src/http.ts) (the same checks the Compose healthchecks use), threat-intel's gRPC probe ([`services/threat-intel/health_check.py`](../services/threat-intel/health_check.py)), Postgres `pg_isready`, and RabbitMQ `rabbitmq-diagnostics ping`.
+
+### Probe configuration
+
+App services (Node): liveness `GET /health` every 15 s (`failureThreshold: 3`), readiness `GET /ready` every 10 s, `initialDelaySeconds: 15` to allow startup migrations (which themselves retry via `withRetry()` in [`packages/shared-utils/src/pg.ts`](../packages/shared-utils/src/pg.ts)). Postgres uses an `exec pg_isready`; RabbitMQ uses `exec rabbitmq-diagnostics -q ping` (liveness) + tcpSocket (readiness); threat-intel uses `exec python health_check.py` (the gRPC health RPC) + tcpSocket.
+
+### Where self-healing sits among the resilience layers
+
+Each layer heals a different kind of failure — they compose rather than overlap:
+
+```
+Kubernetes (ReplicaSet + probes)  →  process / pod lifecycle   (pod dies or hangs → recreated / restarted)
+Circuit breaker (Section 4)       →  synchronous dependency    (downstream slow/down → fail fast, degrade)
+RabbitMQ retry + DLQ (Section 3)  →  async message delivery    (handler fails → backoff retry → dead-letter)
+Graceful shutdown (shared-utils)  →  clean termination         (SIGTERM → drain server → close pool/broker)
+Postgres withRetry (shared-utils) →  dependency-not-ready-yet  (DB down at boot → retry up to 60 s)
+```
+
+### The demo
+
+```bash
+docker compose build              # ensure images exist (once)
+./scripts/k8s-up.sh               # install kind if needed, create cluster, load images, deploy
+./scripts/k8s-selfheal-demo.sh    # delete a pod and watch Kubernetes recreate it
+./scripts/k8s-down.sh             # tear down
+```
+
+The demo script captures the target pod name, deletes it, and watches the replacement go `ContainerCreating → Running → Ready`, then prints the controller events (`Killing` the old pod, `SuccessfulCreate` of the new one by the ReplicaSet) as proof. Manually:
+
+```bash
+kubectl get pods -n traceguard                            # all 1/1 Running
+kubectl delete pod -l app=event-ingestion -n traceguard
+kubectl get pods -n traceguard -w                         # new pod appears and becomes Ready
+```
+
+**Notes:** Storage is ephemeral (`emptyDir`) — a recreated DB pod starts empty and services re-run migrations on boot, so the stack recovers on its own. `imagePullPolicy: IfNotPresent` plus `kind load docker-image` means the cluster uses the locally built images (no registry). Single replica per service keeps the demo legible; bump `replicas` to show rolling resilience. Compose and kind both bind host ports 3000/15672, so run only one at a time.
+
+---
+
+## 10. AI Analysis (Anthropic Claude)
 
 **Location:** `apps/web/src/lib/ai.ts`
 
@@ -529,7 +583,7 @@ Evidence timeline:
 
 ---
 
-## 10. Common Interview / Demo Questions
+## 11. Common Interview / Demo Questions
 
 **Q: Why RabbitMQ instead of Kafka?**
 For this scale (a demo platform with <1k events/sec), Kafka's operational overhead (ZooKeeper/KRaft, partition management, offset tracking) is unnecessary. RabbitMQ gives us at-least-once delivery, dead-letter queues, and management UI with one container. If event volume grew to millions/day, Kafka's append-only log and consumer group replay would become compelling.
@@ -554,6 +608,18 @@ It tracks the highest severity already alerted for each `userId+sessionId`. A ne
 
 **Q: How does the circuit breaker help in a demo?**
 You can stop the `alert-investigation` container while the dashboard is open. Within 5 failed requests, the breaker opens. The `/alerts` page immediately shows a "degraded" banner instead of hanging. After the container restarts, the breaker closes automatically. This is a live demonstration of resilience without any code change.
+
+**Q: How do you demonstrate self-healing, and how is it different from Docker Compose's `restart`?**
+Compose's `restart: unless-stopped` only relaunches a container that *exits*. Kubernetes runs a continuous reconciliation loop against a declared desired state, so it heals cases Compose can't. The headline demo: `kubectl delete pod -l app=event-ingestion -n traceguard` — the pod is gone, yet seconds later a **new** pod (new name, reset age) is Running, because the Deployment's ReplicaSet reconciles the replica count back to 1. `kubectl get events` shows `Killing` the old pod and `SuccessfulCreate` of the new one. Run `./scripts/k8s-selfheal-demo.sh` to script the whole thing. See Section 9.
+
+**Q: What's the difference between a liveness and a readiness probe, and what does each recover from?**
+Both are declared on every workload. **Liveness** (`GET /health`) answers "is this container healthy?" — if it fails `failureThreshold` times the kubelet *restarts the container in place* (same pod name, `RESTARTS` increments), healing a process that is alive but hung. **Readiness** (`GET /ready`) answers "can this pod receive traffic *right now*?" — a failing pod is pulled from the Service's endpoints but **not** restarted, so a pod still running migrations or waiting on RabbitMQ never gets traffic until it's genuinely ready. Liveness heals; readiness protects.
+
+**Q: If storage is ephemeral, how does the stack survive a database pod restart?**
+The Kubernetes demo uses `emptyDir`, so a recreated DB pod starts empty. Each service re-runs its migrations on boot via `withRetry()` (up to 60 s of retries while the DB comes up), and the message pipeline is durable in RabbitMQ independently, so the services reconnect and resume on their own. For a production deployment you would swap `emptyDir` for a `PersistentVolumeClaim` (or a StatefulSet) so data outlives the pod.
+
+**Q: Why did the Service/Deployment names have to match the Docker Compose names?**
+Because the application resolves downstream services by DNS name (`http://event-ingestion:4001`, `amqp://…@rabbitmq:5672`). Kubernetes gives every Service a DNS name equal to its `metadata.name` within the namespace. By naming the K8s Services identically to the Compose services, the exact same env-var URLs work in both environments — the move to Kubernetes required **zero application code changes**.
 
 **Q: What is the correlation ID?**
 A UUID generated per inbound HTTP request at the ingestion service. It is stamped on the `BehavioralEvent`, carried in every RabbitMQ envelope (`correlationId`), and propagated through every downstream publish. This lets you trace a single user action from the ingestion log → anomaly signal → risk assessment → alert in one grep.

@@ -8,9 +8,9 @@
 # The tunnel URL changes on every run; this script handles the update automatically.
 set -euo pipefail
 
-REPO="2025sl93002-lang/traceguard"
+REPO="2025sl93002-lang/traceguard-scalable"
 WEBHOOK_SECRET="${GITHUB_WEBHOOK_SECRET:-tg-demo-secret-123}"
-LOCAL_URL="http://localhost:3010"
+LOCAL_URL="http://localhost:3000"
 LOG="/tmp/cf-traceguard.log"
 EVENTS="push,pull_request,issues,create,delete,release"
 

@@ -1,0 +1,200 @@
+# Four independent Postgres databases — one per service (database-per-service).
+# Ephemeral emptyDir storage: data resets if a DB pod is recreated, which is
+# fine for the self-healing demo (services re-run migrations on boot via the
+# withRetry() helper in packages/shared-utils/src/pg.ts).
+
+# --------------------------------------------------------------- ingestion-db
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingestion-db
+  namespace: traceguard
+  labels: { app: ingestion-db, tier: database }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: ingestion-db }
+  template:
+    metadata:
+      labels: { app: ingestion-db, tier: database }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16.6-alpine
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 5432 }]
+          env:
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: traceguard-secrets, key: PG_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: traceguard-secrets, key: PG_PASS } }
+            - { name: POSTGRES_DB, value: ingestion_db }
+          livenessProbe:
+            exec: { command: ["pg_isready", "-U", "traceguard", "-d", "ingestion_db"] }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "traceguard", "-d", "ingestion_db"] }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+      volumes: [{ name: data, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ingestion-db
+  namespace: traceguard
+spec:
+  selector: { app: ingestion-db }
+  ports: [{ port: 5432, targetPort: 5432 }]
+---
+# --------------------------------------------------------------- analytics-db
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analytics-db
+  namespace: traceguard
+  labels: { app: analytics-db, tier: database }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: analytics-db }
+  template:
+    metadata:
+      labels: { app: analytics-db, tier: database }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16.6-alpine
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 5432 }]
+          env:
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: traceguard-secrets, key: PG_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: traceguard-secrets, key: PG_PASS } }
+            - { name: POSTGRES_DB, value: analytics_db }
+          livenessProbe:
+            exec: { command: ["pg_isready", "-U", "traceguard", "-d", "analytics_db"] }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "traceguard", "-d", "analytics_db"] }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+      volumes: [{ name: data, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: analytics-db
+  namespace: traceguard
+spec:
+  selector: { app: analytics-db }
+  ports: [{ port: 5432, targetPort: 5432 }]
+---
+# --------------------------------------------------------------------- risk-db
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: risk-db
+  namespace: traceguard
+  labels: { app: risk-db, tier: database }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: risk-db }
+  template:
+    metadata:
+      labels: { app: risk-db, tier: database }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16.6-alpine
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 5432 }]
+          env:
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: traceguard-secrets, key: PG_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: traceguard-secrets, key: PG_PASS } }
+            - { name: POSTGRES_DB, value: risk_db }
+          livenessProbe:
+            exec: { command: ["pg_isready", "-U", "traceguard", "-d", "risk_db"] }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "traceguard", "-d", "risk_db"] }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+      volumes: [{ name: data, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: risk-db
+  namespace: traceguard
+spec:
+  selector: { app: risk-db }
+  ports: [{ port: 5432, targetPort: 5432 }]
+---
+# ------------------------------------------------------------------- alerts-db
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alerts-db
+  namespace: traceguard
+  labels: { app: alerts-db, tier: database }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: alerts-db }
+  template:
+    metadata:
+      labels: { app: alerts-db, tier: database }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16.6-alpine
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 5432 }]
+          env:
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: traceguard-secrets, key: PG_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: traceguard-secrets, key: PG_PASS } }
+            - { name: POSTGRES_DB, value: alerts_db }
+          livenessProbe:
+            exec: { command: ["pg_isready", "-U", "traceguard", "-d", "alerts_db"] }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "traceguard", "-d", "alerts_db"] }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+      volumes: [{ name: data, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alerts-db
+  namespace: traceguard
+spec:
+  selector: { app: alerts-db }
+  ports: [{ port: 5432, targetPort: 5432 }]

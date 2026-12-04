@@ -1,0 +1,17 @@
+# kind cluster for the TraceGuard self-healing demo.
+# One node is enough: pods are scheduled on it and the kubelet there runs the
+# liveness/readiness probes that drive self-healing. extraPortMappings expose
+# the web NodePort (30000) and RabbitMQ UI NodePort (30672) on the host so the
+# dashboard stays at the familiar localhost:3000.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: traceguard
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30000
+        hostPort: 3000
+        protocol: TCP
+      - containerPort: 30672
+        hostPort: 15672
+        protocol: TCP

@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq
+  namespace: traceguard
+  labels: { app: rabbitmq, tier: messaging }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: rabbitmq }
+  template:
+    metadata:
+      labels: { app: rabbitmq, tier: messaging }
+    spec:
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:4.0-management
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: amqp, containerPort: 5672 }
+            - { name: management, containerPort: 15672 }
+          env:
+            - name: RABBITMQ_DEFAULT_USER
+              valueFrom: { secretKeyRef: { name: traceguard-secrets, key: RABBITMQ_USER } }
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom: { secretKeyRef: { name: traceguard-secrets, key: RABBITMQ_PASS } }
+          # Liveness: kubelet restarts the container if the broker stops answering.
+          livenessProbe:
+            exec: { command: ["rabbitmq-diagnostics", "-q", "ping"] }
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 5
+          # Readiness: pod leaves the Service endpoints until the broker is up.
+          readinessProbe:
+            tcpSocket: { port: 5672 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/rabbitmq }
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+  namespace: traceguard
+  labels: { app: rabbitmq }
+spec:
+  selector: { app: rabbitmq }
+  ports:
+    - { name: amqp, port: 5672, targetPort: 5672 }
+    - { name: management, port: 15672, targetPort: 15672 }
+---
+# NodePort for the management UI, mapped to localhost:15672 by the kind config.
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq-ui
+  namespace: traceguard
+  labels: { app: rabbitmq }
+spec:
+  type: NodePort
+  selector: { app: rabbitmq }
+  ports:
+    - { name: management, port: 15672, targetPort: 15672, nodePort: 30672 }
